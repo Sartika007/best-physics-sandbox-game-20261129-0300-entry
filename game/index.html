@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bentur Yard — a physics sandbox</title>
+<style>
+  :root {
+    --ink: #f4efe4;
+    --dim: #b9c2cf;
+    --panel: #121c30;
+    --edge: rgba(244, 239, 228, 0.22);
+    --accent: #f2c14e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0c1220; }
+  body {
+    font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--edge);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  header h1 small {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--dim);
+    letter-spacing: 0.2px;
+  }
+  .stat {
+    font-size: 14px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
+  .stat.dim { font-weight: 400; color: var(--dim); }
+  #mode { color: var(--accent); }
+  #toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 14px;
+    background: #0e1626;
+    border-bottom: 1px solid var(--edge);
+  }
+  .tool {
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    background: #1b2740;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 74px;
+  }
+  .tool:hover { background: #26365a; }
+  .tool.active {
+    background: var(--accent);
+    color: #1a1405;
+    border-color: var(--accent);
+  }
+  .tool.poor { opacity: 0.45; }
+  .tool-cost { font-size: 11px; color: var(--dim); }
+  .tool.active .tool-cost { color: #5c4a10; }
+  .tool.action {
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+    background: #152238;
+  }
+  .tool.action.active { background: var(--accent); color: #1a1405; }
+  #stage { position: relative; width: 1280px; margin: 0 auto; }
+  canvas {
+    display: block;
+    width: 1280px;
+    height: 800px;
+    background: #1d2f52;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  #announce {
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    transform: translateX(-50%);
+    background: rgba(12, 18, 32, 0.88);
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #announce.show { opacity: 1; }
+  #challenge-status {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    max-width: 420px;
+    background: rgba(12, 18, 32, 0.88);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    display: none;
+  }
+  #challenge-status.show { display: block; }
+  #challenge-status .bar {
+    display: inline-block;
+    width: 110px;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 4px;
+    vertical-align: middle;
+    overflow: hidden;
+  }
+  #challenge-status .bar i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  #challenges {
+    width: 1280px;
+    margin: 0 auto;
+    padding: 12px 14px 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  #challenges h2 {
+    width: 100%;
+    margin: 2px 0 0;
+    font-size: 15px;
+    color: var(--dim);
+    font-weight: 600;
+  }
+  .challenge {
+    flex: 1 1 300px;
+    background: #121c30;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .challenge span { color: var(--dim); }
+  .challenge em { font-style: normal; color: var(--accent); font-size: 12px; }
+  .challenge button, .quit {
+    font: inherit;
+    font-size: 13px;
+    background: var(--accent);
+    color: #1a1405;
+    border: none;
+    border-radius: 7px;
+    padding: 6px 12px;
+    cursor: pointer;
+    align-self: flex-start;
+    margin-top: 4px;
+  }
+  .quit { background: #26365a; color: var(--ink); }
+  footer {
+    width: 1280px;
+    margin: 0 auto;
+    padding: 0 14px 18px;
+    color: var(--dim);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  footer b { color: var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bentur Yard <small>build it · break it · launch it — a physics sandbox</small></h1>
+  <span class="stat" id="scrap">⛏ 120</span>
+  <span class="stat" id="score">★ 0</span>
+  <span class="stat dim" id="parts">Parts 0/160</span>
+  <span class="stat dim" id="mode">Free play</span>
+</header>
+<div id="toolbar" role="toolbar" aria-label="Build tools"></div>
+<div id="stage">
+  <canvas id="game" width="1280" height="800"></canvas>
+  <div id="announce" role="status"></div>
+  <div id="challenge-status"></div>
+</div>
+<div id="challenges"></div>
+<footer>
+  <b>How to play:</b> pick a tool and click to spawn it. Drag any part to throw it around.
+  Click a rocket to light it, click a bomb to blow it, click a wheel to start its motor.
+  Drag from a balloon onto a crate to tie it on. Keys: <b>1–0</b> tools, <b>Space</b> pause,
+  <b>G</b> flip gravity, <b>W</b> wind, <b>S</b> slow motion, <b>R</b> reset, <b>M</b> mute.
+  Earn scrap over time and by finishing contracts below.
+</footer>
+<script type="module">
+  import { Game } from './src/main.js';
+  const game = new Game(document.getElementById('game'));
+  game.start();
+</script>
+</body>
+</html>
